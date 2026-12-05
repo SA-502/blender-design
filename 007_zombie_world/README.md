@@ -9,7 +9,8 @@
 | عينة الأسلوب الكرتوني | ✅ `renders/zombie_cartoon.png` |
 | زومبي إجرائي بهيكل عظمي ومشية | ✅ `renders/procedural_walk_strip.png` |
 | ملفات الحركة الحقيقية (CMU) | ✅ `mocap/` |
-| زومبي واقعي (MPFB) + حركة حقيقية | ⏳ `scripts/zombie_mocap.py` |
+| زومبي واقعي (MakeHuman CC0) + حركة حقيقية ZombieWalk | ✅ `renders/mocap_walk_strip.png` (خطأ النقل 0.0°) |
+| مظهر الزومبي v1 (جلد، عيون، ملابس ممزقة) | 🟡 `renders/mocap_closeup_v1.png` — يحتاج تحسين (انظر الملاحظات) |
 | ملابس ممزقة، وجه، عيون، شعر | ⏳ |
 | العالم الكامل + كاميرا سينمائية + رندر 5090 | ⏳ |
 
@@ -19,11 +20,24 @@
 | `scripts/zworld.py` | يبني المقبرة والكنيسة والضباب والقمر والزومبي، بأسلوب واقعي أو كرتوني | `python3 zworld.py realistic out.png 1280 720 96` (بايثون فيه `bpy`) أو داخل بلندر |
 | `scripts/zombie_rig.py` | زومبي من هيكل نقاط (Skin modifier) + هيكل عظمي + أوزان تلقائية + مشية زومبي مخبوزة | يُستورد من سكربت ثاني |
 | `scripts/test_zombie.py` | يجرب `zombie_rig.py` ويرندر لقطات من المشي | `python3 test_zombie.py realistic out/zt_ 1,10,19,28 side` |
-| `scripts/zombie_mocap.py` | إنسان واقعي من MPFB بهيكل `cmu_mb` + نقل حركة CMU عظمة عظمة | على السيرفر: `run_job.sh 007_zombie_world/scripts/zombie_mocap.py` |
+| `scripts/mh_human.py` | يقرأ إنسان MakeHuman من ملفات البيانات مباشرة (المجسم + الهيكل `cmu_mb` + الأوزان + الـ UV) بدون كود MPFB | يُستورد |
+| `scripts/retarget.py` | ينقل حركة BVH (CMU) على الهيكل عظمة عظمة؛ يحوّل وقفة T إلى A ويطبع خطأ الاتجاه | يُستورد |
+| `scripts/zmat.py` | مظهر الزومبي: جلد متعفن، عروق، دم، عيون تلمع، ملابس ممزقة من بدلة الـ tights | يُستورد |
+| `scripts/zombie_walk_preview.py` | معاينة زومبي يمشي بحركة حقيقية | `python3 -I zombie_walk_preview.py ../mocap/104_41.bvh out/z_ 60,100,140 300 24` (أضف `close` للقطة قريبة) |
 
 ### تفاصيل العينات (CPU، 1280×720)
 - الواقعي: Cycles 96 عينة، ضباب حجمي (volumetric)، عشب بـ Geometry Nodes، توهج (Bloom)، DOF → **470 ثانية** على نواتين.
 - الكرتوني: Cycles 48 عينة، ألوان Standard، خطوط Freestyle → **200 ثانية**.
+
+## بيانات الإنسان (mh_data/)
+ملفات MakeHuman الأصلية (CC0، انظر `mh_data/LICENSE_CC0.md`): `3dobjs/base.obj` (19158 نقطة)،
+`rigs/standard/rig.cmu_mb.json` (31 عظمة بنفس أسماء CMU)، `weights.cmu_mb.json`.
+
+## ملاحظات المظهر v1 (2026-12-05) — وش يحتاج تحسين
+- الملابس: بدلة الـ tights لاصقة بالجسم وشكلها رمادي → نحتاج قميص وبنطلون واسعين ممزقين (محاكاة قماش Cloth).
+- العروق: نمط Voronoi طالع مثل بلاط مكسور → عروق أنعم ومتفرعة.
+- الراس: أصلع وبدون ملامح → شعر متقطع (Hair curves)، عيون حقيقية، أسنان، جروح.
+- الحركة: ممتازة (حركة حقيقية) — تبقى.
 
 ## الحركة الحقيقية (mocap/)
 من قاعدة بيانات CMU للحركة (مجانية لأي استخدام، انظر `mocap/CMU_READMEFIRST.txt`)، نسخة BVH من cgspeed.
