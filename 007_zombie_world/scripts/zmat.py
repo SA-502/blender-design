@@ -561,7 +561,14 @@ def cloth_v3(name, image, tile, seed, uv_metres=None):
     else:
         t = _box_tex(nd, lk, image, tile)
         t.projection_blend = 0.08  # sharper switch between sides: less smeared plaid
-    lk.new(t.outputs["Color"], p.inputs["Base Color"])
+    # per-zombie colour: same fabric, different dye (red/green/blue/grey plaid, faded denim...)
+    rnd = random.Random(seed)
+    hsv = nd.new("ShaderNodeHueSaturation")
+    hsv.inputs["Hue"].default_value = rnd.choice([0.5, 0.5, 0.33, 0.62, 0.8, 0.45])
+    hsv.inputs["Saturation"].default_value = rnd.uniform(0.35, 1.0)
+    hsv.inputs["Value"].default_value = rnd.uniform(0.55, 1.0)
+    lk.new(t.outputs["Color"], hsv.inputs["Color"])
+    lk.new(hsv.outputs["Color"], p.inputs["Base Color"])
     bw = nd.new("ShaderNodeRGBToBW")
     lk.new(t.outputs["Color"], bw.inputs["Color"])
     bp = nd.new("ShaderNodeBump")
