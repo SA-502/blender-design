@@ -57,8 +57,18 @@ print("HUMAN", human.name, len(human.data.vertices), "| RIG", rig.name, len(rig.
 bpy.ops.import_anim.bvh(filepath=BVH, rotate_mode="NATIVE", axis_forward="-Z", axis_up="Y",
                         use_fps_scale=True, update_scene_fps=False, update_scene_duration=False)
 src = bpy.context.object
-scale = ((rig.matrix_world @ rig.data.bones["Hips"].head_local).z
-         / (src.matrix_world @ src.data.bones["Hips"].head_local).z)
+
+
+def leg_length(obj):
+    """Hip-to-ankle length in rest pose (BVH roots sit at z=0, so hips height is useless)."""
+    b = obj.data.bones
+    up = obj.matrix_world @ b["LeftUpLeg"].head_local
+    ankle = obj.matrix_world @ b["LeftFoot"].head_local
+    return (up - ankle).length
+
+
+scale = leg_length(rig) / leg_length(src)
+print("BVH SCALE", round(scale, 4))
 src.scale = (scale, scale, scale)
 bpy.context.view_layer.update()
 
