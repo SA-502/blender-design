@@ -21,7 +21,8 @@ def _depth(bone):
     return d
 
 
-def retarget_bvh(rig, bvh_path, f0, f1, keep_root_xy=False):
+def retarget_bvh(rig, bvh_path, f0, f1, keep_root_xy=False, src_offset=0):
+    """src_offset: start reading the clip this many (scene) frames in, e.g. to skip the T-pose."""
     sc = bpy.context.scene
     bpy.ops.object.select_all(action="DESELECT")
     bpy.ops.import_anim.bvh(filepath=bvh_path, rotate_mode="NATIVE", axis_forward="-Z", axis_up="Y",
@@ -49,7 +50,7 @@ def retarget_bvh(rig, bvh_path, f0, f1, keep_root_xy=False):
         off[n] = rest_rot(src, n).inverted() @ (align @ rest_rot(rig, n))
     inv = rig.matrix_world.inverted()
     origin = None
-    for f in range(f0, f1 + 1):
+    for f in range(f0 + src_offset, f1 + src_offset + 1):
         sc.frame_set(f)
         for n in names:
             sp, tp = src.pose.bones[n], rig.pose.bones[n]
@@ -82,4 +83,23 @@ def retarget_bvh(rig, bvh_path, f0, f1, keep_root_xy=False):
             worst = max(worst, a.angle(b))
     print("RETARGET max bone direction error (deg): %.1f" % (worst * 57.2958))
     bpy.data.objects.remove(src)
+    if src_offset:  # slide the baked keys back so the clip starts at f0
+        act = rig.animation_data.action
+        for fc in _fcurves(act):
+            for kp in fc.keyframe_points:
+                kp.co.x -= src_offset
+                kp.handle_left.x -= src_offset
+                kp.handle_right.x -= src_offset
     return len(names)
+
+
+def _fcurves(action):
+    """F-curves of an action (Blender 5 keeps them in layered channelbags)."""
+    if hasattr(action, "fcurves") and len(getattr(action, "fcurves", [])):
+        return list(action.fcurves)
+    out = []
+    for layer in getattr(action, "layers", []):
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                out.extend(bag.fcurves)
+    return out

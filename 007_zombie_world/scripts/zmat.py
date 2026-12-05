@@ -166,6 +166,33 @@ def apply_zombie_look(h, seed=0, cloth_color=None, simulate=True):
     sub.levels, sub.render_levels = 0, 1
 
 
+def cloth_uv(ob, layer="clothUV"):
+    """Fresh UV layout for a garment (Smart UV Project): even texel size, no tiny islands."""
+    me = ob.data
+    uv = me.uv_layers.get(layer) or me.uv_layers.new(name=layer)
+    me.uv_layers.active = uv
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    uv = me.uv_layers[layer]  # the edit-mode round trip invalidates the old reference
+    # remember how many metres one UV unit covers, so the plaid keeps its real size
+    area3d = sum(p.area for p in me.polygons)
+    area_uv = 0.0
+    for poly in me.polygons:
+        pts = [uv.data[i].uv for i in poly.loop_indices]
+        a = 0.0
+        for k in range(len(pts)):
+            x1, y1 = pts[k]
+            x2, y2 = pts[(k + 1) % len(pts)]
+            a += x1 * y2 - x2 * y1
+        area_uv += abs(a) / 2
+    ob["uv_metres"] = (area3d / max(area_uv, 1e-9)) ** 0.5
+
+
 def _split_tights(h, z_cut_low, z_cut_high, name, keep):
     """Copy the tights helper and keep only faces whose centre passes `keep(centre)`."""
     import bmesh
@@ -199,9 +226,12 @@ def make_clothes(h, rnd, seed, cloth_color=None, simulate=True):
     coll = body.modifiers.new("collide", "COLLISION")
     body.collision.thickness_outer = 0.004
     body.collision.cloth_friction = 8
+    base = body.name
+    shirt.name, pants.name = base + "_shirt", base + "_trousers"
     for ob, c, top in ((shirt, shirt_col, True), (pants, pants_col, False)):
         ob.data.materials.clear()
         ob.data.materials.append(_cloth(seed + (0 if top else 50), c))
+        cloth_uv(ob)
         # pin band: collar/shoulders for the shirt, waistband for the trousers
         vg = ob.vertex_groups.new(name="pin")
         zs = [v.co.z for v in ob.data.vertices]
@@ -243,7 +273,7 @@ def make_clothes(h, rnd, seed, cloth_color=None, simulate=True):
         sol.offset = 1.0
         sub = ob.modifiers.new("smooth", "SUBSURF")
         sub.levels, sub.render_levels = 0, 1
-        h[ob.name] = ob
+        h["shirt" if top else "trousers"] = ob
     return h
 
 
@@ -514,12 +544,23 @@ def skin_v3(h, seed=0):
     return m
 
 
-def cloth_v3(name, image, tile, seed):
+def cloth_v3(name, image, tile, seed, uv_metres=None):
     m = bpy.data.materials.new(name)
     nd, lk = m.node_tree.nodes, m.node_tree.links
     p = nd["Principled BSDF"]
-    t = _box_tex(nd, lk, image, tile)
-    t.projection_blend = 0.08  # sharper switch between sides: less smeared plaid
+    if uv_metres:
+        # garment UV (cloth_uv): one tile every `tile` metres, no projection seams
+        uvn = nd.new("ShaderNodeUVMap")
+        uvn.uv_map = "clothUV"
+        mp = nd.new("ShaderNodeMapping")
+        k = uv_metres / tile
+        mp.inputs["Scale"].default_value = (k, k, k)
+        lk.new(uvn.outputs["UV"], mp.inputs["Vector"])
+        t = _img(nd, image)
+        lk.new(mp.outputs[0], t.inputs["Vector"])
+    else:
+        t = _box_tex(nd, lk, image, tile)
+        t.projection_blend = 0.08  # sharper switch between sides: less smeared plaid
     lk.new(t.outputs["Color"], p.inputs["Base Color"])
     bw = nd.new("ShaderNodeRGBToBW")
     lk.new(t.outputs["Color"], bw.inputs["Color"])
@@ -560,9 +601,9 @@ def apply_zombie_look_v3(h, seed=0, simulate=True, hair=True):
         add_rest_attr(h["tights"])
         make_clothes(h, rnd, seed, simulate=simulate)
         h["shirt"].data.materials.clear()
-        h["shirt"].data.materials.append(cloth_v3("flannel_%d" % seed, "flannel.jpg", 0.32, seed))
+        h["shirt"].data.materials.append(cloth_v3("flannel_%d" % seed, "flannel.jpg", 0.32, seed, h["shirt"]["uv_metres"]))
         h["trousers"].data.materials.clear()
-        h["trousers"].data.materials.append(cloth_v3("denim_%d" % seed, "denim.jpg", 0.3, seed + 50))
+        h["trousers"].data.materials.append(cloth_v3("denim_%d" % seed, "denim.jpg", 0.3, seed + 50, h["trousers"]["uv_metres"]))
     for key in ("eye_l", "eye_r"):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0125, location=h[key], segments=16, ring_count=10)
         e = bpy.context.object
