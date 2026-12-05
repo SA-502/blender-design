@@ -1,0 +1,26 @@
+AAA 3D Game & 2040 Film Visual Assets (Full Resolution - 39 Images)
+==================================================================
+Organized into 4 folders (3 variations per prompt) ready for Blender & Claude.
+
+Recommended Best Picks (for Blender PBR / Projection / Key Art):
+----------------------------------------------------------------
+01_Zombie_Assets/
+- Zombie Skin Texture:       01_zombie_skin_v2.jpg (flat matte lighting, ideal for Normal/Roughness extraction)
+- Zombie Front Face:         02_zombie_face_front_v3.jpg (clean symmetry, closed mouth, even lighting for projection)
+- Wound & Blood Decals:      03_wound_decals_sheet_v1.jpg (clean 4x3 grid of 12 decals on pure white; v2 bonus 4x4)
+- Plaid Flannel Fabric:      04_zombie_flannel_fabric_v2.jpg (cleanest edge-to-edge plaid alignment)
+- Blue Denim Fabric:         05_zombie_denim_fabric_v1.jpg (uniform weave with no hard stitched seam grid)
+
+02_Realistic_Graveyard/
+- Muddy Graveyard Ground:    01_graveyard_mud_ground_v1.jpg (balanced moisture/lighting, tiles cleanly)
+- Tombstone Granite:         02_tombstone_granite_v1.jpg (uniform grain & moss; v3 for deeper cracks)
+- Graveyard Concept Art:     03_graveyard_concept_art_v2.jpg (strongest AAA cinematic framing & fog silhouettes)
+
+03_Cartoon_World/
+- Cartoon Graveyard Concept: 01_cartoon_graveyard_concept_v3.jpg (best Pixar-style 3D depth & warm lanterns)
+- Cartoon Grass & Dirt:      02_cartoon_grass_dirt_v1.jpg (soft hand-painted blending for 3D terrain)
+
+04_Film_2040/
+- Solar Panel Cells:         01_solar_panel_cells_v1.jpg (crisp uniform 4x4 monocrystalline grid & busbars)
+- Saudi House Plaster Wall:  02_saudi_house_plaster_wall_v2.jpg (natural beige plaster, clean seamless tiling)
+- Blackout Villa Concept:    03_saudi_blackout_villa_concept_v2.jpg (photorealistic Riyadh skyline & warm glowing villa)
